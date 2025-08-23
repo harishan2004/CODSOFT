@@ -1,20 +1,45 @@
-# Install dependencies as needed:
-# pip install kagglehub[pandas-datasets]
-import kagglehub
-from kagglehub import KaggleDatasetAdapter
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+# Dataset First Look
+titanic = pd.read_csv(r"E:\DATA\Personal\WEBSITE\.vscode\Dataset\Scripts\Titanic-Dataset.csv")
+print(titanic.head())
+print(titanic.describe())
+titanic.shape
+print(f"Dataset dimensions: {titanic.shape}")
+print(titanic.info())
+# Visualizing the missing values using heatmap
+sns.heatmap(titanic.isnull())
+# Encoding categorical features
+embarked_dummies = pd.get_dummies(titanic['Embarked'], prefix='Port', dtype=int)
+titanic = pd.concat([titanic.drop(['Embarked'], axis=1), embarked_dummies], axis=1)
+# Encode 'Sex' column (0 = Male, 1 = Female)
+titanic['Sex'] = titanic['Sex'].map({'male': 0, 'female': 1})
+# Prepare features (X) and target (y)
+y = titanic['Survived']
+X = titanic.drop(columns=['Survived', 'Cabin', 'Ticket', 'Name', 'PassengerId'])
+# Handle missing values in Age by replacing with mean
+X['Age'] = X['Age'].fillna(X['Age'].mean())
 
-# Set the path to the file you'd like to load
-file_path = ""
+# Confirm no nulls remain
+print("Any missing values left?", X.isnull().sum().any())
+      # Train-test split
+from sklearn.model_selection import train_test_split
+X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# Load the latest version
-df = kagglehub.load_dataset(
-  KaggleDatasetAdapter.PANDAS,
-  "yasserh/titanic-dataset",
-  file_path,
-  # Provide any additional arguments like 
-  # sql_query or pandas_kwargs. See the 
-  # documenation for more information:
-  # https://github.com/Kaggle/kagglehub/blob/main/README.md#kaggledatasetadapterpandas
-)
+# Logistic Regression Model
+from sklearn.linear_model import LogisticRegression
+clf = LogisticRegression(max_iter=200)
+clf.fit(X_train, y_train)
 
-print("First 5 records:", df.head())
+# Training performance
+print("Training Accuracy:", clf.score(X_train, y_train))
+
+# Predictions
+y_pred = clf.predict(X_val)
+
+# Evaluate
+from sklearn.metrics import accuracy_score
+acc = accuracy_score(y_val, y_pred)
+print(f"Validation Accuracy: {acc:.4f}")
