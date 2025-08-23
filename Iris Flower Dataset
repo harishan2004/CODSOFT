@@ -1,0 +1,91 @@
+# Core libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Load dataset
+iris_df = pd.read_csv(r"E:\DATA\Personal\WEBSITE\.vscode\Dataset\Scripts\IRIS.csv")
+
+# Basic dataset exploration
+print("First 10 rows:\n", iris_df.head(10))
+print("\nDataset shape:", iris_df.shape)
+print("\nMissing values:\n", iris_df.isnull().sum())
+print("\nData types info:")
+iris_df.info()
+print("\nStatistical Summary:\n", iris_df.describe())
+
+# Encode categorical variables
+from sklearn.preprocessing import LabelEncoder
+from pandas.api.types import is_numeric_dtype
+
+encoder = LabelEncoder()
+for col in iris_df.columns:
+    if not is_numeric_dtype(iris_df[col]):
+        iris_df[col] = encoder.fit_transform(iris_df[col])
+
+print("\nUpdated Data Info after Encoding:")
+iris_df.info()
+
+# Visualization
+sns.countplot(data=iris_df, x='species', palette="Set2")
+plt.title("Class Distribution")
+plt.show()
+
+fig, axes = plt.subplots(2, 2, figsize=(10, 6))
+sns.histplot(iris_df['sepal_length'], color='purple', ax=axes[0,0])
+sns.histplot(iris_df['sepal_width'],  color='red', ax=axes[0,1])
+sns.histplot(iris_df['petal_length'], color='yellow', ax=axes[1,0])
+sns.histplot(iris_df['petal_width'],  color='magenta', ax=axes[1,1])
+plt.tight_layout()
+plt.show()
+
+# Correlation heatmap
+corr_matrix = iris_df.corr()
+sns.heatmap(corr_matrix, annot=True, cmap="coolwarm")
+plt.title("Feature Correlation Heatmap")
+plt.show()
+
+# Train-test split
+from sklearn.model_selection import train_test_split
+
+X = iris_df.drop(columns=['species'])
+y = iris_df['species']
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42
+)
+
+# Logistic Regression
+from sklearn.linear_model import LogisticRegression
+log_reg = LogisticRegression(max_iter=200)
+log_reg.fit(X_train, y_train)
+print("\n[Logistic Regression]")
+print("Train Accuracy:", log_reg.score(X_train, y_train))
+print("Test Accuracy:", log_reg.score(X_test, y_test))
+
+# Random Forest
+from sklearn.ensemble import RandomForestClassifier
+rf_clf = RandomForestClassifier(n_estimators=200, random_state=42)
+rf_clf.fit(X_train, y_train)
+print("\n[Random Forest]")
+print("Train Accuracy:", rf_clf.score(X_train, y_train))
+print("Test Accuracy:", rf_clf.score(X_test, y_test))
+
+# K-Nearest Neighbors
+from sklearn.neighbors import KNeighborsClassifier
+knn_clf = KNeighborsClassifier(n_neighbors=5)
+knn_clf.fit(X_train, y_train)
+print("\n[K-Nearest Neighbors]")
+print("Train Accuracy:", knn_clf.score(X_train, y_train))
+print("Test Accuracy:", knn_clf.score(X_test, y_test))
+
+# Test with a new sample
+sample_data = pd.DataFrame({
+    'sepal_length': [5.2],
+    'sepal_width':  [3.6],
+    'petal_length': [1.4],
+    'petal_width':  [0.2]
+})
+
+pred = log_reg.predict(sample_data)
+print("\nPrediction for sample input:", pred[0])
